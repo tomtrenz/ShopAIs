@@ -104,7 +104,7 @@ Otisk SHA-1 debug klíče zjistíte takto:
 keytool -list -v -keystore ~/.android/debug.keystore -alias androiddebugkey -storepass android | grep SHA1
 ```
 
-Nakonec spusťte migraci `supabase/migrations/20261127000003_google_profile_name.sql`. Díky ní se jméno profilu převezme z Google účtu.
+Nakonec spusťte migrace `20261127000003_google_profile_name.sql` (jméno profilu z Google účtu) a `20261127000004_delete_account.sql` (smazání účtu z aplikace).
 
 ---
 
@@ -168,6 +168,15 @@ Testy databáze a oprávnění (58 scénářů) spouští obě migrace na lokál
 - přípravu zásob a katalogu.
 
 Spouští se na Node.js 18+ a nepotřebuje účet Supabase ani Docker.
+
+## Web a zásady ochrany osobních údajů
+
+Stránka aplikace a zásady ochrany osobních údajů jsou ve složce `docs/` a zveřejňují se přes GitHub Pages:
+
+- <https://tomtrenz.github.io/ShopAIs/>
+- <https://tomtrenz.github.io/ShopAIs/privacy/>
+
+Odkaz na zásady je i v aplikaci. Účet jde smazat v *Profil → Smazat účet*. Obojí vyžadují Google (přihlášení Googlem) i Google Play.
 
 ## Přejmenování
 
