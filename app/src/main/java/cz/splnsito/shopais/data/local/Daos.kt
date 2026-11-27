@@ -68,6 +68,9 @@ interface ShoppingDao {
     @Query("SELECT * FROM shopping_lists WHERE id = :id")
     suspend fun getList(id: String): ListEntity?
 
+    @Query("SELECT * FROM shopping_lists WHERE deletedAt IS NULL ORDER BY createdAt DESC")
+    suspend fun activeLists(): List<ListEntity>
+
     @Query("SELECT * FROM shopping_items WHERE listId = :listId AND deletedAt IS NULL ORDER BY isBought, createdAt")
     fun observeItems(listId: String): Flow<List<ItemEntity>>
 

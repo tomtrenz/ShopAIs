@@ -2,4 +2,6 @@
 <resources>
     <!-- Pracovní název. Při přejmenování změňte i AppInfo.NAME v kódu. -->
     <string name="app_name">ShopAIs</string>
+    <string name="shortcut_voice_short">Přidat hlasem</string>
+    <string name="shortcut_voice_long">Přidat do nákupu hlasem</string>
 </resources>

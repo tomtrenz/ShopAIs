@@ -91,6 +91,14 @@ class AuthRepository(
         signOut()
     }
 
+    /** Osobní odkaz pro AI asistenty (MCP). Starý odkaz tím přestane platit. */
+    suspend fun createMcpUrl(): String {
+        val token = supabase.postgrest.rpc("create_mcp_token", buildJsonObject { put("p_label", "ChatGPT") }).data.trim('"')
+        return "${cz.splnsito.shopais.BuildConfig.SUPABASE_URL}/functions/v1/shopais-mcp/$token"
+    }
+
+    suspend fun revokeMcp() { supabase.postgrest.rpc("revoke_mcp_tokens") }
+
     /** Odhlášení smaže i místní data, aby na sdíleném telefonu nezůstala data jiného účtu. */
     suspend fun signOut() {
         scheduler.cancelAll()

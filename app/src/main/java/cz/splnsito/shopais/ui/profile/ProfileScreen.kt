@@ -135,6 +135,35 @@ fun ProfileScreen(c: AppContainer, back: () -> Unit) {
             }
 
             Spacer(Modifier.height(24.dp)); HorizontalDivider(); Spacer(Modifier.height(16.dp))
+            Text("AI asistenti (ChatGPT, Claude)", style = MaterialTheme.typography.titleMedium)
+            Text(
+                "Osobní odkaz (MCP) dovolí asistentovi číst vaše seznamy a přidávat na ně. Vložte ho v ChatGPT na webu: " +
+                    "Nastavení → Apps → Developer mode → Create (Authentication: No authentication). Odkaz nikomu neposílejte.",
+                style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+            var mcpUrl by remember { mutableStateOf<String?>(null) }
+            var mcpMsg by remember { mutableStateOf<String?>(null) }
+            val clipboard = androidx.compose.ui.platform.LocalClipboard.current
+            Row {
+                OutlinedButton({
+                    scope.launch {
+                        try {
+                            val u = c.auth.createMcpUrl()
+                            mcpUrl = u
+                            clipboard.setClipEntry(androidx.compose.ui.platform.ClipEntry(android.content.ClipData.newPlainText("ShopAIs MCP", u)))
+                            mcpMsg = "Nový odkaz je zkopírovaný do schránky. Předchozí odkaz přestal platit."
+                        } catch (e: Exception) { mcpMsg = e.toUserMessage() }
+                    }
+                }) { Text("Vytvořit odkaz pro ChatGPT") }
+                Spacer(Modifier.width(8.dp))
+                androidx.compose.material3.TextButton({
+                    scope.launch { mcpMsg = try { c.auth.revokeMcp(); mcpUrl = null; "Přístup AI asistentů byl zrušen." } catch (e: Exception) { e.toUserMessage() } }
+                }) { Text("Zrušit přístup") }
+            }
+            mcpUrl?.let { androidx.compose.foundation.text.selection.SelectionContainer { Text(it, style = MaterialTheme.typography.bodySmall) } }
+            mcpMsg?.let { Text(it, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.primary) }
+
+            Spacer(Modifier.height(24.dp)); HorizontalDivider(); Spacer(Modifier.height(16.dp))
             Text("Synchronizace", style = MaterialTheme.typography.titleMedium)
             Text(
                 buildString {
@@ -163,7 +192,17 @@ fun ProfileScreen(c: AppContainer, back: () -> Unit) {
             androidx.compose.material3.TextButton({ uri.openUri(cz.splnsito.shopais.domain.AppInfo.PRIVACY_URL) }) { Text("Zásady ochrany osobních údajů") }
             Spacer(Modifier.height(16.dp))
             Wordmark(20.sp)
-            Text("Verze ${BuildConfig.VERSION_NAME}", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            Text("Verze ${BuildConfig.VERSION_NAME} · stabilní kanál", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            var updMsg by remember { mutableStateOf<String?>(null) }
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                androidx.compose.material3.TextButton({
+                    scope.launch {
+                        updMsg = c.updates.check(force = true)?.let { "K dispozici je verze ${it.version}." } ?: "Máte nejnovější verzi."
+                    }
+                }) { Text("Zkontrolovat aktualizace") }
+                androidx.compose.material3.TextButton({ uri.openUri(cz.splnsito.shopais.update.UpdateChecker.STABLE_APK_URL) }) { Text("Stáhnout APK") }
+            }
+            updMsg?.let { Text(it, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.primary) }
         }
     }
 

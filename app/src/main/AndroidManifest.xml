@@ -4,6 +4,15 @@
     <uses-permission android:name="android.permission.INTERNET" />
     <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
 
+    <queries>
+        <intent>
+            <action android:name="android.speech.RecognitionService" />
+        </intent>
+        <intent>
+            <action android:name="android.speech.action.RECOGNIZE_SPEECH" />
+        </intent>
+    </queries>
+
     <application
         android:name=".ShopAIsApp"
         android:allowBackup="false"
@@ -23,13 +32,26 @@
                 <action android:name="android.intent.action.MAIN" />
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
-            <!-- Pozvánka do týmu: shopais://join/KOD -->
+            <!-- Pozvánka do týmu: shopais://join/KOD, přidání položek: shopais://add?text=…&list=… -->
             <intent-filter>
                 <action android:name="android.intent.action.VIEW" />
                 <category android:name="android.intent.category.DEFAULT" />
                 <category android:name="android.intent.category.BROWSABLE" />
                 <data android:scheme="shopais" android:host="join" />
+                <data android:scheme="shopais" android:host="add" />
             </intent-filter>
+            <!-- Sdílet → ShopAIs (text z ChatGPT, Gemini, poznámek…) -->
+            <intent-filter android:label="Přidat do nákupu">
+                <action android:name="android.intent.action.SEND" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <data android:mimeType="text/plain" />
+            </intent-filter>
+            <!-- Zkratka „Přidat hlasem“ -->
+            <intent-filter>
+                <action android:name="cz.splnsito.shopais.action.VOICE_ADD" />
+                <category android:name="android.intent.category.DEFAULT" />
+            </intent-filter>
+            <meta-data android:name="android.app.shortcuts" android:resource="@xml/shortcuts" />
         </activity>
     </application>
 </manifest>

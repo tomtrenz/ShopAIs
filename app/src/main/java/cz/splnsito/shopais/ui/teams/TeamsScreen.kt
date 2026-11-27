@@ -83,7 +83,9 @@ fun TeamsScreen(
     LaunchedEffect(pendingJoinCode) {
         if (pendingJoinCode != null) { joinCode = pendingJoinCode; onJoinCodeConsumed() }
     }
-    LaunchedEffect(Unit) { c.scheduler.requestSync() }
+    val update by c.updates.available.collectAsStateWithLifecycle()
+    val uri = androidx.compose.ui.platform.LocalUriHandler.current
+    LaunchedEffect(Unit) { c.scheduler.requestSync(); c.updates.check() }
 
     Scaffold(
         topBar = {
@@ -104,6 +106,16 @@ fun TeamsScreen(
     ) { pad ->
         Column(Modifier.padding(pad).fillMaxSize()) {
             SyncBanner(sync.offline, pending)
+            update?.let { u ->
+                androidx.compose.material3.Surface(color = MaterialTheme.colorScheme.primaryContainer, modifier = Modifier.fillMaxWidth()) {
+                    Row(Modifier.padding(start = 16.dp, end = 4.dp, top = 4.dp, bottom = 4.dp), verticalAlignment = Alignment.CenterVertically) {
+                        Text("Je k dispozici verze ${u.version}", Modifier.weight(1f), style = MaterialTheme.typography.bodyMedium,
+                            color = MaterialTheme.colorScheme.onPrimaryContainer)
+                        androidx.compose.material3.TextButton({ uri.openUri(cz.splnsito.shopais.update.UpdateChecker.STABLE_APK_URL) }) { Text("Stáhnout") }
+                        androidx.compose.material3.TextButton({ c.updates.dismiss() }) { Text("Později") }
+                    }
+                }
+            }
             if (teams.isEmpty()) {
                 Box(Modifier.weight(1f)) {
                     EmptyState("🏡", "Zatím nejste v žádném týmu", "Založte tým pro svou domácnost, nebo se připojte kódem, který vám někdo poslal.")

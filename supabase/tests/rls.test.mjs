@@ -190,6 +190,44 @@ const mv = await as(U.alice, `insert into stock_movements (team_id, lot_id, kind
 check('pohyb zásob se zapíše', mv.error === null, mv.error);
 check('historii pohybů nelze přepsat', (await as(U.alice, `update stock_movements set quantity_delta = 0`)).affected === 0);
 
+console.log('MCP tokeny (ChatGPT)');
+{
+  const tok = (await one(U.carol, `select public.create_mcp_token('ChatGPT') as t`)).t;
+  check('token má tvar sai_ + 64 hex', /^sai_[0-9a-f]{64}$/.test(tok), tok);
+  check('v DB je jen hash tokenu', (await db.query(`select count(*)::int c from mcp_tokens where token_hash = $1`, [tok])).rows[0].c === 0);
+  const carolTeam2 = (await one(U.carol, `select public.create_team('Carolin tým') as id`)).id;
+  const carolList = (await one(U.carol, `insert into shopping_lists (team_id, name) values ($1, 'Nákup') returning id`, [carolTeam2])).id;
+  const lists = (await one(null, `select public.mcp_lists($1) as j`, [tok])).j;
+  check('anon s tokenem vidí jen své seznamy', lists.length >= 1 && lists.every((l) => l.team !== 'My' && l.team !== 'Bráchové'), JSON.stringify(lists));
+  const bad = await as(null, `select public.mcp_lists('sai_neplatny')`);
+  check('neplatný token je odmítnut', /MCP_TOKEN_INVALID/.test(bad.error ?? ''), bad.error);
+  const added = (await one(null, `select public.mcp_add_items($1, $2, $3::jsonb) as j`, [tok, carolList, JSON.stringify([{ name: 'brambory', quantity: '2', unit: 'kg' }, { name: 'mléko', unit: 'litr?' }])])).j;
+  check('MCP přidá položky (neznámá jednotka se zahodí)', added.length === 2 && added[0].unit === 'kg' && added[1].unit === null, JSON.stringify(added));
+  const it = (await db.query(`select created_by, team_id from shopping_items where id = $1`, [added[0].item_id])).rows[0];
+  check('autorem je vlastník tokenu', it.created_by === U.carol && it.team_id === carolTeam2, JSON.stringify(it));
+  const items = (await one(null, `select public.mcp_items($1, $2) as j`, [tok, carolList])).j;
+  check('MCP čte položky i se jmény', items.length === 2 && items[0].added_by === 'Carol', JSON.stringify(items));
+  await one(null, `select public.mcp_set_bought($1, $2, true)`, [tok, added[0].item_id]);
+  check('MCP odškrtne položku a kupujícím je vlastník', (await db.query(`select bought_by from shopping_items where id = $1`, [added[0].item_id])).rows[0].bought_by === U.carol);
+  const foreignList = (await one(U.alice, `insert into shopping_lists (team_id, name) values ($1, 'Cizí') returning id`, [teamA])).id;
+  await as(U.alice, `insert into shopping_items (list_id, team_id, name) values ($1, $2, 'cizí položka')`, [foreignList, teamA]);
+  {
+    const steal = await as(null, `select public.mcp_items($1, $2)`, [tok, foreignList]);
+    check('token nedá přístup k cizímu seznamu', /LIST_NOT_FOUND/.test(steal.error ?? ''), steal.error);
+    const inject = await as(null, `select public.mcp_add_items($1, $2, '[{"name":"x"}]'::jsonb)`, [tok, foreignList]);
+    check('token nezapíše do cizího seznamu', /LIST_NOT_FOUND/.test(inject.error ?? ''), inject.error);
+  }
+  const foreignItem = (await db.query(`select id from shopping_items where list_id = $1`, [foreignList])).rows[0].id;
+  check('token neodškrtne cizí položku', (await as(null, `select public.mcp_set_bought($1, $2, true)`, [tok, foreignItem])).error !== null);
+  check('anon nemůže volat interní mcp_auth', (await as(null, `select public.mcp_auth($1)`, [tok])).error !== null);
+  check('anon nečte tabulku tokenů', (await as(null, `select * from mcp_tokens`)).error !== null);
+  await one(U.carol, `select public.revoke_mcp_tokens()`);
+  check('po zrušení token nefunguje', /MCP_TOKEN_INVALID/.test((await as(null, `select public.mcp_lists($1)`, [tok])).error ?? ''));
+  const tok2 = (await one(U.carol, `select public.create_mcp_token() as t`)).t;
+  const tok3 = (await one(U.carol, `select public.create_mcp_token() as t`)).t;
+  check('nový token zneplatní předchozí', (await as(null, `select public.mcp_lists($1)`, [tok2])).error !== null && (await as(null, `select public.mcp_lists($1)`, [tok3])).error === null);
+}
+
 console.log('Smazání účtu');
 const teamD = (await one(U.alice, `select public.create_team('Sdílený') as id`)).id;
 const codeD = (await one(U.alice, `select public.create_team_invite($1) as code`, [teamD])).code;

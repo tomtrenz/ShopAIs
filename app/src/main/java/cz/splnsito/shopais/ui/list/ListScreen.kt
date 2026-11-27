@@ -26,6 +26,11 @@ import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.ExpandLess
 import androidx.compose.material.icons.filled.ExpandMore
 import androidx.compose.material.icons.filled.Tune
+import androidx.compose.material.icons.filled.Mic
+import android.speech.RecognizerIntent
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.material3.Checkbox
 import androidx.compose.material3.CheckboxDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -93,6 +98,15 @@ fun ListScreen(c: AppContainer, listId: String, back: () -> Unit) {
     val snackbar = remember { SnackbarHostState() }
     val scope = rememberCoroutineScope()
 
+    LaunchedEffect(listId) { c.externalAdd.rememberOpenedList(listId) }
+    val voice = rememberLauncherForActivityResult(ActivityResultContracts.StartActivityForResult()) { r ->
+        val text = r.data?.getStringArrayListExtra(RecognizerIntent.EXTRA_RESULTS)?.firstOrNull()
+        val l = list
+        if (!text.isNullOrBlank() && l != null) scope.launch {
+            snackbar.showSnackbar(c.externalAdd.add(text, l.name))
+        }
+    }
+
     // Seznam byl smazán (místně nebo jiným členem) → zpět.
     if (list?.deletedAt != null) { back(); return }
 
@@ -134,7 +148,21 @@ fun ListScreen(c: AppContainer, listId: String, back: () -> Unit) {
                         placeholder = { Text("Přidat… (např. 2 kg jablka)") }, singleLine = true,
                         keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences, imeAction = ImeAction.Done),
                         keyboardActions = KeyboardActions(onDone = { addQuick() }),
-                        trailingIcon = { IconButton({ editing = Editing.New }) { Icon(Icons.Default.Tune, "Podrobné zadání") } },
+                        trailingIcon = {
+                            Row {
+                                IconButton({
+                                    runCatching {
+                                        voice.launch(
+                                            android.content.Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH)
+                                                .putExtra(RecognizerIntent.EXTRA_LANGUAGE_MODEL, RecognizerIntent.LANGUAGE_MODEL_FREE_FORM)
+                                                .putExtra(RecognizerIntent.EXTRA_LANGUAGE, "cs-CZ")
+                                                .putExtra(RecognizerIntent.EXTRA_PROMPT, "Co přidat?"),
+                                        )
+                                    }
+                                }) { Icon(Icons.Default.Mic, "Přidat hlasem") }
+                                IconButton({ editing = Editing.New }) { Icon(Icons.Default.Tune, "Podrobné zadání") }
+                            }
+                        },
                         shape = MaterialTheme.shapes.large,
                         colors = OutlinedTextFieldDefaults.colors(
                             unfocusedContainerColor = MaterialTheme.colorScheme.surfaceContainerLowest,
