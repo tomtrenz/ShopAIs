@@ -156,7 +156,12 @@ fun AuthScreen(auth: AuthRepository) {
                 Text("Pokračovat přes Google")
             }
         }
-        Spacer(Modifier.height(32.dp))
+        Spacer(Modifier.height(24.dp))
+        val uri = androidx.compose.ui.platform.LocalUriHandler.current
+        androidx.compose.material3.TextButton({ uri.openUri(cz.splnsito.shopais.domain.AppInfo.PRIVACY_URL) }) {
+            Text("Zásady ochrany osobních údajů", style = MaterialTheme.typography.bodySmall)
+        }
+        Spacer(Modifier.height(16.dp))
     }
 }
 

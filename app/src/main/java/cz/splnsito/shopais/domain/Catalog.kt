@@ -4,6 +4,7 @@ package cz.splnsito.shopais.domain
 object AppInfo {
     const val NAME = "ShopAIs"
     const val INVITE_SCHEME = "shopais"
+    const val PRIVACY_URL = "https://tomtrenz.github.io/ShopAIs/privacy/"
 }
 
 /**

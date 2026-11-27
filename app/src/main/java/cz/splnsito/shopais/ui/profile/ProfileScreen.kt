@@ -58,6 +58,7 @@ fun ProfileScreen(c: AppContainer, back: () -> Unit) {
     var loaded by remember { mutableStateOf(false) }
     var message by remember { mutableStateOf<String?>(null) }
     var confirmLogout by remember { mutableStateOf(false) }
+    var confirmDelete by remember { mutableStateOf(false) }
     val pending by c.shopping.observePendingCount().collectAsStateWithLifecycle(0)
     val sync by c.syncEngine.state.collectAsStateWithLifecycle()
     val scope = rememberCoroutineScope()
@@ -154,12 +155,27 @@ fun ProfileScreen(c: AppContainer, back: () -> Unit) {
             OutlinedButton({ if (pending > 0) confirmLogout = true else scope.launch { c.auth.signOut() } }, Modifier.fillMaxWidth()) {
                 Text("Odhlásit se")
             }
-            Spacer(Modifier.height(32.dp))
+            Spacer(Modifier.height(12.dp))
+            androidx.compose.material3.TextButton({ confirmDelete = true }, Modifier.fillMaxWidth()) {
+                Text("Smazat účet", color = MaterialTheme.colorScheme.error)
+            }
+            val uri = androidx.compose.ui.platform.LocalUriHandler.current
+            androidx.compose.material3.TextButton({ uri.openUri(cz.splnsito.shopais.domain.AppInfo.PRIVACY_URL) }) { Text("Zásady ochrany osobních údajů") }
+            Spacer(Modifier.height(16.dp))
             Wordmark(20.sp)
             Text("Verze ${BuildConfig.VERSION_NAME}", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
         }
     }
 
+    if (confirmDelete) ConfirmDialog(
+        "Smazat účet natrvalo?",
+        "Smaže se váš profil a přihlašovací účet. Týmy, kde jste jediný člen, zaniknou i se seznamy. " +
+            "Ve sdílených týmech zůstanou vámi přidané položky ostatním, ale bez vašeho jména. Akci nelze vrátit.",
+        "Smazat účet", { confirmDelete = false },
+    ) {
+        confirmDelete = false
+        scope.launch { message = try { c.auth.deleteAccount(); null } catch (e: Exception) { e.toUserMessage() } }
+    }
     if (confirmLogout) ConfirmDialog(
         "Odhlásit se?", "Máte $pending neodeslaných změn. Po odhlášení se z telefonu smažou. Nejdřív se raději připojte k internetu.",
         "Přesto odhlásit", { confirmLogout = false },

@@ -190,5 +190,23 @@ const mv = await as(U.alice, `insert into stock_movements (team_id, lot_id, kind
 check('pohyb zásob se zapíše', mv.error === null, mv.error);
 check('historii pohybů nelze přepsat', (await as(U.alice, `update stock_movements set quantity_delta = 0`)).affected === 0);
 
+console.log('Smazání účtu');
+const teamD = (await one(U.alice, `select public.create_team('Sdílený') as id`)).id;
+const codeD = (await one(U.alice, `select public.create_team_invite($1) as code`, [teamD])).code;
+await one(U.carol, `select public.join_team_with_code($1) as t`, [codeD]);
+const listD = (await one(U.alice, `insert into shopping_lists (team_id, name) values ($1, 'L') returning id`, [teamD])).id;
+const itemD = (await one(U.alice, `insert into shopping_items (list_id, team_id, name) values ($1, $2, 'Alicina položka') returning id`, [listD, teamD])).id;
+const solo = (await one(U.alice, `select public.create_team('Jen Alice') as id`)).id;
+const delAcc = await as(U.alice, `select public.delete_my_account()`);
+check('smazání účtu proběhne', delAcc.error === null, delAcc.error);
+check('účet a profil jsou pryč', (await db.query(`select count(*)::int c from auth.users where id = $1`, [U.alice])).rows[0].c === 0
+  && (await db.query(`select count(*)::int c from public.profiles where id = $1`, [U.alice])).rows[0].c === 0);
+check('tým, kde zbyl jen smazaný, zanikl', (await db.query(`select count(*)::int c from teams where id = $1`, [solo])).rows[0].c === 0);
+check('ve sdíleném týmu se správcem stal další člen', (await one(U.carol, `select role from team_members where team_id = $1 and user_id = $2`, [teamD, U.carol]))?.role === 'admin');
+check('položky ve sdíleném seznamu zůstaly bez autora', (await one(U.carol, `select created_by from shopping_items where id = $1`, [itemD]))?.created_by === null);
+check('smazaná položka zůstává smazaná i po anonymizaci', (await db.query(`select count(*)::int c from shopping_items where created_by is not null and created_by not in (select id from profiles)`)).rows[0].c === 0);
+check('nikde nezůstal odkaz na smazaný účet', (await db.query(`select (select count(*) from shopping_lists where created_by = $1) + (select count(*) from teams where created_by = $1) + (select count(*) from shopping_items where bought_by = $1) as c`, [U.alice])).rows[0].c == 0);
+check('anonym nemůže mazat účty', (await as(null, `select public.delete_my_account()`)).error !== null);
+
 console.log(`\n${passed} prošlo, ${failed} selhalo`);
 process.exit(failed ? 1 : 0);

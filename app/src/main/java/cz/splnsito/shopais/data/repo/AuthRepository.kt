@@ -10,6 +10,7 @@ import io.github.jan.supabase.auth.providers.builtin.Email
 import io.github.jan.supabase.auth.providers.builtin.IDToken
 import io.github.jan.supabase.auth.status.SessionStatus
 import io.github.jan.supabase.postgrest.from
+import io.github.jan.supabase.postgrest.postgrest
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.map
@@ -79,6 +80,15 @@ class AuthRepository(
         val user = runCatching { supabase.auth.retrieveUserForCurrentSession(updateSession = true) }.getOrNull()
             ?: supabase.auth.currentUserOrNull()
         return user?.identities?.map { it.provider }.orEmpty()
+    }
+
+    /**
+     * Trvale smaže účet na serveru (profil, členství; týmy bez dalších členů zaniknou)
+     * a pak vyčistí telefon. Položky ve sdílených seznamech zůstanou týmu bez jména autora.
+     */
+    suspend fun deleteAccount() {
+        supabase.postgrest.rpc("delete_my_account")
+        signOut()
     }
 
     /** Odhlášení smaže i místní data, aby na sdíleném telefonu nezůstala data jiného účtu. */
