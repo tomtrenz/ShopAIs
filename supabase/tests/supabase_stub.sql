@@ -13,8 +13,7 @@ $$;
 grant usage on schema auth to anon, authenticated;
 grant execute on function auth.uid() to anon, authenticated;
 grant usage on schema public to anon, authenticated;
--- Supabase dává rolím anon/authenticated výchozí práva; omezuje je RLS.
-alter default privileges in schema public grant all on tables to anon, authenticated;
-alter default privileges in schema public grant all on functions to anon, authenticated;
-alter default privileges in schema public grant all on sequences to anon, authenticated;
+-- Nové projekty Supabase (volba „Grant API access to new tables automatically“ vypnutá)
+-- nepřidělují tabulkám žádná výchozí práva => migrace musí práva přidělit samy.
+-- Pro test starších projektů s automatickými právy spusťte: GRANT_ALL=1 npm test
 create publication supabase_realtime;

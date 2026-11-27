@@ -234,6 +234,12 @@ create policy movements_insert on public.stock_movements for insert to authentic
     with check (public.is_team_member(team_id)
                 and exists (select 1 from public.stock_lots l where l.id = lot_id and l.team_id = stock_movements.team_id));
 
+-- Explicitní práva pro Data API (viz poznámka v core migraci); řádky omezuje RLS.
+grant select, insert, update on public.products to authenticated;
+grant select, insert on public.product_barcodes, public.stock_movements to authenticated;
+grant select, insert, update, delete on public.product_nutrition, public.product_reviews, public.stores,
+    public.product_prices, public.storage_locations, public.stock_lots, public.stock_minimums to authenticated;
+
 revoke all on public.products, public.product_barcodes, public.product_nutrition, public.product_reviews,
     public.stores, public.product_prices, public.storage_locations, public.stock_lots,
     public.stock_movements, public.stock_minimums from anon;

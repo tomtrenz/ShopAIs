@@ -379,6 +379,15 @@ create policy items_insert on public.shopping_items for insert to authenticated
 create policy items_update on public.shopping_items for update to authenticated
     using (public.is_team_member(team_id)) with check (public.is_team_member(team_id));
 
+-- Explicitní práva pro Data API. Nové projekty Supabase je už nemusí přidělovat automaticky
+-- („Grant API access to new tables automatically“ je ve výchozím stavu vypnuto).
+-- Co se smí v rámci těchto práv skutečně vidět a měnit, určuje RLS výše.
+grant usage on schema public to authenticated;
+grant select on public.units, public.categories to authenticated;
+grant select, update on public.profiles, public.teams to authenticated;
+grant select on public.team_members, public.team_invites to authenticated;
+grant select, insert, update on public.shopping_lists, public.shopping_items to authenticated;
+
 -- Anonymní (nepřihlášený) přístup nepotřebujeme vůbec.
 revoke all on public.units, public.categories, public.profiles, public.teams, public.team_members,
     public.team_invites, public.shopping_lists, public.shopping_items from anon;

@@ -11,6 +11,10 @@ const migrations = join(here, '..', 'migrations');
 
 const db = new PGlite();
 await db.exec(readFileSync(join(here, 'supabase_stub.sql'), 'utf8'));
+if (process.env.GRANT_ALL) {
+  await db.exec(`alter default privileges in schema public grant all on tables to anon, authenticated;
+                 alter default privileges in schema public grant all on sequences to anon, authenticated;`);
+}
 for (const f of readdirSync(migrations).filter((f) => f.endsWith('.sql')).sort()) {
   await db.exec(readFileSync(join(migrations, f), 'utf8'));
 }
