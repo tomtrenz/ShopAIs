@@ -57,6 +57,11 @@ class SyncEngine(
     private val _state = MutableStateFlow(SyncState())
     val state: StateFlow<SyncState> = _state.asStateFlow()
 
+    /** Stav sítě hlášený systémem (ConnectivityManager) – lišta „Offline“ se ukáže hned. */
+    fun setNetworkAvailable(available: Boolean) {
+        _state.update { it.copy(offline = !available) }
+    }
+
     private val teamDao get() = db.teamDao()
     private val dao get() = db.shoppingDao()
 

@@ -42,7 +42,8 @@ Architekturu, synchronizaci a datový model popisují soubory:
 ### 1. Projekt
 
 1. Zaregistrujte se na <https://supabase.com> a klikněte na **New project**.
-2. Vyberte region blízko ČR, například *Central EU (Frankfurt)*, a nastavte heslo k databázi. Heslo si uložte, aplikace ho nepotřebuje.
+2. Vyberte region blízko ČR, například *Europe / Central EU (Frankfurt)*. Heslo k databázi nechte vygenerovat (*Generate a password*), aplikace ho nepotřebuje a v nastavení projektu ho jde kdykoli změnit.
+   - Volbu *Grant API access to new tables automatically* nechte **vypnutou**. Migrace přidělují práva samy a jen tam, kde je potřeba.
 3. Tarif **Free** stačí. Limity ověřené 27. 11. 2026:
    - 2 aktivní projekty, 500 MB databáze, 5 GB přenosu za měsíc, 50 000 aktivních uživatelů za měsíc.
    - Realtime: 200 současných připojení, 2 miliony zpráv za měsíc.
