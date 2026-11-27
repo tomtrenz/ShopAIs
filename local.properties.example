@@ -5,3 +5,7 @@
 # Project Settings -> API Keys / Data API. NIKDY sem nedávejte service_role / secret klíč.
 SUPABASE_URL=https://vas-projekt.supabase.co
 SUPABASE_PUBLISHABLE_KEY=sb_publishable_xxxxxxxxxxxxxxxx
+
+# Volitelné: přihlášení přes Google. Veřejné ID klienta typu "Web application" z Google Cloud
+# (Google Auth Platform -> Clients). Bez něj se tlačítko Google v aplikaci nezobrazí.
+GOOGLE_WEB_CLIENT_ID=123456789-abc.apps.googleusercontent.com

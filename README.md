@@ -7,6 +7,8 @@ Nativní Android aplikace pro společné rodinné nákupy. Seznamy se mezi člen
 ## Co umí verze 0.1
 
 - Registrace, přihlášení, odhlášení a profil (jméno viditelné v týmu).
+- **Přihlášení přes Google** (systémový výběr účtu, bez prohlížeče) a **propojení** existujícího e-mailového účtu s Googlem v profilu.
+- **Zámek otiskem prstu** (nebo obličejem či zámkem obrazovky). Je jen v telefonu a zapíná se v profilu. Aplikace se zamkne při spuštění a po 30 s na pozadí.
 - Týmy, například „My“, „Rodiče“ nebo „Bráchové“. Jeden člověk může být ve více týmech a má v každém roli **správce** nebo **člen**.
 - Pozvánka do týmu kódem (`ABCD-EFGH`) nebo odkazem `shopais://join/KOD`.
 - Více nákupních seznamů v týmu.
@@ -55,6 +57,8 @@ Architekturu, synchronizaci a datový model popisují soubory:
 
 V dashboardu otevřete **SQL Editor → New query**. Postupně vložte a spusťte (**Run**) tyto dva soubory:
 
+Spouštějte je v pořadí podle čísla v názvu.
+
 1. [`supabase/migrations/20261127000001_core.sql`](supabase/migrations/20261127000001_core.sql): profily, týmy, pozvánky, seznamy, položky, RLS a Realtime.
 2. [`supabase/migrations/20261127000002_inventory_catalog.sql`](supabase/migrations/20261127000002_inventory_catalog.sql): příprava pro zásoby a katalog výrobků. Aplikace ji zatím nevyužívá, ale je dobré ji spustit hned.
 
@@ -79,6 +83,28 @@ V **Project Settings → API Keys** zkopírujte:
 - **Publishable key** (`sb_publishable_…`), případně starší **anon public** klíč.
 
 > ⚠️ Klíč **secret / service_role** do aplikace **nikdy** nedávejte. Obchází všechna oprávnění. Aplikace ho nepotřebuje, protože vše hlídá RLS na serveru.
+
+### 5. Přihlášení přes Google (volitelné)
+
+1. V [Google Cloud Console](https://console.cloud.google.com) založte projekt a otevřete **Google Auth Platform**. Vyplňte název aplikace a e-mail a zvolte *Audience: External*.
+2. **Clients → Create client** založte dva klienty:
+   - **Web application** s *Authorized redirect URI* `https://<projekt>.supabase.co/auth/v1/callback`. Jeho **Client ID** potřebuje Supabase i aplikace.
+   - **Android** s package name `cz.splnsito.shopais` a otiskem **SHA-1** podpisového klíče. U debug klíče ho zjistíte příkazem níže pod tímto seznamem. Každý počítač má svůj debug klíč, takže kdo sestavuje aplikaci jinde, přidá další Android klienta se svým SHA-1.
+3. V Supabase otevřete **Authentication → Sign In / Providers → Google**:
+   - zapněte *Enable Sign in with Google*,
+   - do *Client IDs* vložte Client ID webového klienta,
+   - *Client Secret* nechte prázdný, Android přihlášení ho nepotřebuje.
+4. Ve stejné sekci zapněte **Allow manual linking**, aby šlo propojit e-mailový účet s Googlem.
+5. Do `local.properties` přidejte `GOOGLE_WEB_CLIENT_ID=…` (Client ID webového klienta). Bez něj se tlačítko Google v aplikaci nezobrazí.
+6. Dokud je aplikace v Google Auth Platform v režimu **Testing**, přihlásí se jen uživatelé přidaní v *Audience → Test users* (max. 100). Pro zveřejnění (*Publish app*) je potřeba vyplnit *Branding* včetně odkazu na zásady ochrany osobních údajů.
+
+Otisk SHA-1 debug klíče zjistíte takto:
+
+```bash
+keytool -list -v -keystore ~/.android/debug.keystore -alias androiddebugkey -storepass android | grep SHA1
+```
+
+Nakonec spusťte migraci `supabase/migrations/20261127000003_google_profile_name.sql`. Díky ní se jméno profilu převezme z Google účtu.
 
 ---
 
@@ -130,7 +156,7 @@ Unit testy ověřují slučování offline změn, parser rychlého přidání a 
 cd supabase/tests && npm install && npm test
 ```
 
-Testy databáze a oprávnění (57 scénářů) spouští obě migrace na lokálním PostgreSQL (PGlite) s napodobeným Supabase Auth. Ověřují:
+Testy databáze a oprávnění (58 scénářů) spouští obě migrace na lokálním PostgreSQL (PGlite) s napodobeným Supabase Auth. Ověřují:
 
 - izolaci týmů (cizí ID v požadavku nic nezpřístupní),
 - role správce a člena,

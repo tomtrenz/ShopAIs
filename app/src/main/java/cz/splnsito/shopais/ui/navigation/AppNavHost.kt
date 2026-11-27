@@ -5,6 +5,11 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.ui.platform.LocalContext
+import androidx.fragment.app.FragmentActivity
+import cz.splnsito.shopais.ui.auth.LockScreen
+import kotlinx.coroutines.launch
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -31,10 +36,16 @@ import kotlinx.serialization.Serializable
 @Composable
 fun AppRoot(c: AppContainer, pendingJoinCode: String?, onJoinCodeConsumed: () -> Unit) {
     val authState by c.auth.authState.collectAsStateWithLifecycle(AuthState.LOADING)
-    when (authState) {
-        AuthState.LOADING -> Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) { CircularProgressIndicator() }
-        AuthState.SIGNED_OUT -> AuthScreen(c.auth)
-        AuthState.SIGNED_IN -> AppNavHost(c, pendingJoinCode, onJoinCodeConsumed)
+    val locked by c.appLock.locked.collectAsStateWithLifecycle()
+    val activity = LocalContext.current as FragmentActivity
+    val scope = rememberCoroutineScope()
+    when {
+        authState == AuthState.LOADING -> Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) { CircularProgressIndicator() }
+        authState == AuthState.SIGNED_OUT -> AuthScreen(c.auth)
+        locked -> LockScreen {
+            scope.launch { if (c.appLock.authenticate(activity, "Odemknout ShopAIs")) c.appLock.unlockedNow() }
+        }
+        else -> AppNavHost(c, pendingJoinCode, onJoinCodeConsumed)
     }
 }
 

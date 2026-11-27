@@ -114,6 +114,8 @@ fun Throwable.toUserMessage(): String {
         msg.contains("invalid format", true) || msg.contains("validate email", true) -> "Zadejte platný e-mail."
         msg.contains("rate limit", true) -> "Příliš mnoho pokusů. Zkuste to za chvíli."
         msg.contains("INVITE_INVALID") -> "Kód pozvánky je neplatný nebo vypršel."
+        msg.contains("identity_already_exists", true) || msg.contains("already linked", true) -> "Tento Google účet už patří jinému účtu v aplikaci."
+        msg.contains("manual_linking_disabled", true) -> "Propojování účtů je na serveru vypnuté."
         msg.contains("LAST_ADMIN") -> "Tým musí mít alespoň jednoho správce. Nejdřív jmenujte jiného správce."
         msg.contains("NOT_ADMIN") || msg.contains("42501") || msg.contains("permission", true) -> "Na tuto akci nemáte oprávnění."
         msg.isBlank() -> "Něco se nepovedlo."

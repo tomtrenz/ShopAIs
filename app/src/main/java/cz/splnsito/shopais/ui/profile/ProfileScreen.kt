@@ -2,6 +2,7 @@ package cz.splnsito.shopais.ui.profile
 
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -19,6 +20,14 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.Switch
+import androidx.compose.foundation.layout.Row
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.platform.LocalContext
+import androidx.fragment.app.FragmentActivity
+import cz.splnsito.shopais.data.repo.GoogleSignIn
+import cz.splnsito.shopais.data.repo.GoogleSignInCancelled
+import cz.splnsito.shopais.ui.auth.GoogleG
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
@@ -52,10 +61,16 @@ fun ProfileScreen(c: AppContainer, back: () -> Unit) {
     val pending by c.shopping.observePendingCount().collectAsStateWithLifecycle(0)
     val sync by c.syncEngine.state.collectAsStateWithLifecycle()
     val scope = rememberCoroutineScope()
+    val activity = LocalContext.current as FragmentActivity
+    var providers by remember { mutableStateOf<List<String>>(emptyList()) }
+    var accountMsg by remember { mutableStateOf<String?>(null) }
+    val lockEnabled by c.appLock.enabled.collectAsStateWithLifecycle()
+    val lockAvailable = remember { c.appLock.isAvailable(activity) }
 
     LaunchedEffect(Unit) {
         try { c.auth.loadProfile()?.let { name = it.displayName } } catch (e: Exception) { message = e.toUserMessage() }
         loaded = true
+        providers = runCatching { c.auth.linkedProviders() }.getOrDefault(emptyList())
     }
 
     Scaffold(topBar = {
@@ -77,6 +92,46 @@ fun ProfileScreen(c: AppContainer, back: () -> Unit) {
                 }
             }, enabled = loaded && name.isNotBlank()) { Text("Uložit jméno") }
             message?.let { Spacer(Modifier.height(8.dp)); Text(it, color = MaterialTheme.colorScheme.primary) }
+
+            Spacer(Modifier.height(24.dp)); HorizontalDivider(); Spacer(Modifier.height(16.dp))
+            Text("Přihlašování a zabezpečení", style = MaterialTheme.typography.titleMedium)
+            Spacer(Modifier.height(8.dp))
+            Text(
+                "Způsoby přihlášení: " + providers.joinToString { if (it == "google") "Google" else if (it == "email") "e-mail a heslo" else it }
+                    .ifEmpty { "…" },
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+            if (GoogleSignIn.isConfigured && providers.isNotEmpty() && "google" !in providers) {
+                Spacer(Modifier.height(8.dp))
+                OutlinedButton({
+                    accountMsg = null
+                    scope.launch {
+                        accountMsg = try {
+                            c.auth.linkGoogle(GoogleSignIn.requestIdToken(activity))
+                            providers = c.auth.linkedProviders()
+                            "Účet je propojený s Googlem. Příště se můžete přihlásit i tlačítkem Google."
+                        } catch (_: GoogleSignInCancelled) { null } catch (e: Exception) { e.toUserMessage() }
+                    }
+                }) { GoogleG(); Spacer(Modifier.width(8.dp)); Text("Propojit s Google účtem") }
+            }
+            accountMsg?.let { Spacer(Modifier.height(8.dp)); Text(it, color = MaterialTheme.colorScheme.primary) }
+            Spacer(Modifier.height(12.dp))
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Column(Modifier.weight(1f)) {
+                    Text("Zamykat otiskem prstu", style = MaterialTheme.typography.bodyLarge)
+                    Text(
+                        if (lockAvailable) "Při otevření aplikace a po 30 s na pozadí. Jen v tomto telefonu."
+                        else "Telefon nemá nastavený otisk prstu ani zámek obrazovky.",
+                        style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                }
+                Switch(lockEnabled, { want ->
+                    scope.launch {
+                        // Zapnutí i vypnutí potvrdí majitel telefonu.
+                        if (c.appLock.authenticate(activity, if (want) "Zapnout zámek" else "Vypnout zámek")) c.appLock.setEnabled(want)
+                    }
+                }, enabled = lockAvailable)
+            }
 
             Spacer(Modifier.height(24.dp)); HorizontalDivider(); Spacer(Modifier.height(16.dp))
             Text("Synchronizace", style = MaterialTheme.typography.titleMedium)

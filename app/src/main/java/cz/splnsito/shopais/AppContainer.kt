@@ -9,6 +9,7 @@ import cz.splnsito.shopais.data.repo.TeamRepository
 import cz.splnsito.shopais.data.sync.RealtimeSync
 import cz.splnsito.shopais.data.sync.SyncEngine
 import cz.splnsito.shopais.data.sync.SyncScheduler
+import cz.splnsito.shopais.security.AppLock
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -23,5 +24,6 @@ class AppContainer(context: Context) {
     val realtime = RealtimeSync(supabase, syncEngine, appScope)
     val auth = AuthRepository(supabase, db, scheduler)
     val teams = TeamRepository(supabase, db, syncEngine)
+    val appLock = AppLock(context)
     val shopping = ShoppingRepository(db, scheduler) { auth.currentUserId }
 }

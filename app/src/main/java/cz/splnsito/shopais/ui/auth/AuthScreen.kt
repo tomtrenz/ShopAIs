@@ -9,12 +9,24 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.systemBarsPadding
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.material3.Surface
+import androidx.compose.ui.graphics.Color
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
 import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
+import androidx.compose.foundation.layout.Row
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.text.font.FontWeight
+import cz.splnsito.shopais.data.repo.GoogleSignIn
+import cz.splnsito.shopais.data.repo.GoogleSignInCancelled
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.SegmentedButton
 import androidx.compose.material3.SegmentedButtonDefaults
@@ -51,6 +63,20 @@ fun AuthScreen(auth: AuthRepository) {
     var error by rememberSaveable { mutableStateOf<String?>(null) }
     var info by rememberSaveable { mutableStateOf<String?>(null) }
     val scope = rememberCoroutineScope()
+    val context = LocalContext.current
+
+    fun google() {
+        error = null; info = null
+        busy = true
+        scope.launch {
+            try {
+                auth.signInWithGoogle(GoogleSignIn.requestIdToken(context))
+            } catch (_: GoogleSignInCancelled) {
+            } catch (e: Exception) {
+                error = e.toUserMessage()
+            } finally { busy = false }
+        }
+    }
 
     fun submit() {
         error = null; info = null
@@ -116,6 +142,30 @@ fun AuthScreen(auth: AuthRepository) {
             if (busy) CircularProgressIndicator(Modifier.height(22.dp), strokeWidth = 2.dp)
             else Text(if (register) "Vytvořit účet" else "Přihlásit se")
         }
+        if (GoogleSignIn.isConfigured) {
+            Spacer(Modifier.height(20.dp))
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                HorizontalDivider(Modifier.weight(1f))
+                Text("  nebo  ", color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.bodySmall)
+                HorizontalDivider(Modifier.weight(1f))
+            }
+            Spacer(Modifier.height(20.dp))
+            OutlinedButton(::google, Modifier.fillMaxWidth().height(52.dp), enabled = !busy) {
+                GoogleG()
+                Spacer(Modifier.width(10.dp))
+                Text("Pokračovat přes Google")
+            }
+        }
         Spacer(Modifier.height(32.dp))
+    }
+}
+
+/** Jednoduchý symbol „G“ (bez obrázků třetích stran). */
+@Composable
+fun GoogleG() {
+    Surface(shape = CircleShape, color = Color.White, modifier = Modifier.size(22.dp), shadowElevation = 1.dp) {
+        androidx.compose.foundation.layout.Box(contentAlignment = Alignment.Center) {
+            Text("G", color = Color(0xFF4285F4), fontWeight = FontWeight.Bold, fontSize = 14.sp)
+        }
     }
 }

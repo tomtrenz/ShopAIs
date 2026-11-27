@@ -5,7 +5,9 @@ import cz.splnsito.shopais.data.remote.ProfileDto
 import cz.splnsito.shopais.data.sync.SyncScheduler
 import io.github.jan.supabase.SupabaseClient
 import io.github.jan.supabase.auth.auth
+import io.github.jan.supabase.auth.providers.Google
 import io.github.jan.supabase.auth.providers.builtin.Email
+import io.github.jan.supabase.auth.providers.builtin.IDToken
 import io.github.jan.supabase.auth.status.SessionStatus
 import io.github.jan.supabase.postgrest.from
 import kotlinx.coroutines.Dispatchers
@@ -55,6 +57,28 @@ class AuthRepository(
             data = buildJsonObject { put("display_name", displayName.trim()) }
         }
         return if (supabase.auth.currentSessionOrNull() != null) SignUpResult.SignedIn else SignUpResult.ConfirmEmail
+    }
+
+    /** Přihlášení (nebo registrace) Google účtem. Účet se stejným e-mailem Supabase propojí sám. */
+    suspend fun signInWithGoogle(token: GoogleToken) {
+        supabase.auth.signInWith(IDToken) {
+            idToken = token.idToken
+            provider = Google
+            nonce = token.rawNonce
+        }
+    }
+
+    /** Propojí přihlášený účet s Google účtem (pak lze vstupovat oběma způsoby). */
+    suspend fun linkGoogle(token: GoogleToken) {
+        supabase.auth.linkIdentityWithIdToken(Google, token.idToken) { nonce = token.rawNonce }
+        supabase.auth.retrieveUserForCurrentSession(updateSession = true)
+    }
+
+    /** Seznam způsobů přihlášení účtu, např. ["email", "google"]. */
+    suspend fun linkedProviders(): List<String> {
+        val user = runCatching { supabase.auth.retrieveUserForCurrentSession(updateSession = true) }.getOrNull()
+            ?: supabase.auth.currentUserOrNull()
+        return user?.identities?.map { it.provider }.orEmpty()
     }
 
     /** Odhlášení smaže i místní data, aby na sdíleném telefonu nezůstala data jiného účtu. */

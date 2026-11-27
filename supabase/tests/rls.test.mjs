@@ -59,6 +59,8 @@ for (const [name, id] of Object.entries(U)) {
     [id, `${name}@example.com`, { display_name: name[0].toUpperCase() + name.slice(1) }]);
 }
 check('profil se založí triggerem', (await db.query('select count(*)::int c from public.profiles')).rows[0].c === 3);
+await db.query(`insert into auth.users (id, email, raw_user_meta_data) values ('44444444-4444-4444-8444-444444444444', 'g@example.com', '{"full_name":"Jana Googleová"}')`);
+check('účet z Google převezme jméno z full_name', (await db.query(`select display_name from public.profiles where id = '44444444-4444-4444-8444-444444444444'`)).rows[0]?.display_name === 'Jana Googleová');
 
 console.log('Týmy');
 const teamA = (await one(U.alice, `select public.create_team('My') as id`)).id;

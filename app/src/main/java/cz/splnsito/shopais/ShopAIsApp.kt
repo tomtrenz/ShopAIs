@@ -25,8 +25,8 @@ class ShopAIsApp : Application() {
 
         // Realtime běží jen v popředí a s přihlášeným uživatelem; na pozadí stačí WorkManager.
         ProcessLifecycleOwner.get().lifecycle.addObserver(object : DefaultLifecycleObserver {
-            override fun onStart(owner: LifecycleOwner) { foreground = true; updateRealtime() }
-            override fun onStop(owner: LifecycleOwner) { foreground = false; updateRealtime() }
+            override fun onStart(owner: LifecycleOwner) { foreground = true; container.appLock.onAppForeground(); updateRealtime() }
+            override fun onStop(owner: LifecycleOwner) { foreground = false; container.appLock.onAppBackground(); updateRealtime() }
         })
         // Sledování připojení: okamžitá lišta „Offline“ a synchronizace hned po návratu sítě.
         val cm = getSystemService(ConnectivityManager::class.java)
