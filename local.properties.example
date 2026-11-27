@@ -1,0 +1,7 @@
+# Zkopírujte do local.properties (ten se do Gitu nikdy neposílá) a doplňte.
+# sdk.dir doplní Android Studio samo.
+#
+# Project URL a "Publishable key" (nebo starší "anon public" klíč) najdete v Supabase:
+# Project Settings -> API Keys / Data API. NIKDY sem nedávejte service_role / secret klíč.
+SUPABASE_URL=https://vas-projekt.supabase.co
+SUPABASE_PUBLISHABLE_KEY=sb_publishable_xxxxxxxxxxxxxxxx

@@ -1,0 +1,8 @@
+{
+  "name": "shopais-db-tests",
+  "private": true,
+  "type": "module",
+  "description": "Testy oprávnění (RLS) a synchronizačních pravidel nad lokálním PostgreSQL (PGlite) se simulací Supabase Auth.",
+  "scripts": { "test": "node rls.test.mjs" },
+  "devDependencies": { "@electric-sql/pglite": "0.6.1" }
+}

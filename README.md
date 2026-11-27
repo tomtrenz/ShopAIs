@@ -1,0 +1,161 @@
+# ShopAIs
+
+Nativní Android aplikace pro společné rodinné nákupy. Seznamy se mezi členy týmu (domácnosti) sdílejí v reálném čase a fungují i bez internetu.
+
+> **ShopAIs** je pracovní název: shop + AI + špajz. Přejmenování popisuje kapitola [Přejmenování](#přejmenování).
+
+## Co umí verze 0.1
+
+- Registrace, přihlášení, odhlášení a profil (jméno viditelné v týmu).
+- Týmy, například „My“, „Rodiče“ nebo „Bráchové“. Jeden člověk může být ve více týmech a má v každém roli **správce** nebo **člen**.
+- Pozvánka do týmu kódem (`ABCD-EFGH`) nebo odkazem `shopais://join/KOD`.
+- Více nákupních seznamů v týmu.
+- Položka obsahuje název, množství, jednotku, kategorii a poznámku. Jde ji přidat, upravit, smazat (s možností vrátit) a označit jako koupenou.
+- U položky je vidět, kdo ji přidal a kdo ji koupil.
+- Změny ostatních členů se zobrazí okamžitě (Supabase Realtime).
+- Offline provoz. Změny se uloží v telefonu a odešlou po připojení (WorkManager).
+- České rozhraní, světlý i tmavý vzhled.
+
+Rychlé přidání rozumí zápisům „2 kg jablka“, „mléko 2 l“ nebo „3x rohlík“.
+
+## Technologie
+
+| Vrstva | Použito |
+|---|---|
+| UI | Kotlin, Jetpack Compose, Material 3, Navigation Compose |
+| Místní data | Room (SQLite) |
+| Synchronizace na pozadí | WorkManager |
+| Server | Supabase: PostgreSQL + RLS, Auth (e-mail a heslo), Realtime |
+| Klient Supabase | supabase-kt 3.9 + Ktor OkHttp |
+| Sestavení | AGP 9.5, Gradle 9.9, Kotlin 2.4, compileSdk 37.1, minSdk 26 (Android 8.0) |
+
+Architekturu, synchronizaci a datový model popisují soubory:
+
+- [docs/ARCHITEKTURA.md](docs/ARCHITEKTURA.md): vrstvy projektu a kde co najdete.
+- [docs/SYNC.md](docs/SYNC.md): pravidla synchronizace, souběžných úprav a mazání.
+- [docs/DATOVY_MODEL.md](docs/DATOVY_MODEL.md): tabulky, vztahy a příprava na zásoby a katalog výrobků.
+
+---
+
+## Nastavení Supabase (jednou, zhruba 10 minut)
+
+### 1. Projekt
+
+1. Zaregistrujte se na <https://supabase.com> a klikněte na **New project**.
+2. Vyberte region blízko ČR, například *Central EU (Frankfurt)*, a nastavte heslo k databázi. Heslo si uložte, aplikace ho nepotřebuje.
+3. Tarif **Free** stačí. Limity ověřené 27. 11. 2026:
+   - 2 aktivní projekty, 500 MB databáze, 5 GB přenosu za měsíc, 50 000 aktivních uživatelů za měsíc.
+   - Realtime: 200 současných připojení, 2 miliony zpráv za měsíc.
+   - Projekt se **po týdnu bez aktivity uspí**. V dashboardu ho pak jedním kliknutím obnovíte (*Restore*).
+   - Free tarif nemá automatické zálohy. Pro ostré používání zvažte tarif Pro nebo pravidelný `pg_dump`.
+   - Vestavěný e-mail Supabase je jen pro testy: 2 zprávy za hodinu a jen na adresy členů vaší Supabase organizace. Proto v kroku 3 potvrzování e-mailem vypínáme.
+
+### 2. Databáze (migrace)
+
+V dashboardu otevřete **SQL Editor → New query**. Postupně vložte a spusťte (**Run**) tyto dva soubory:
+
+1. [`supabase/migrations/20261127000001_core.sql`](supabase/migrations/20261127000001_core.sql): profily, týmy, pozvánky, seznamy, položky, RLS a Realtime.
+2. [`supabase/migrations/20261127000002_inventory_catalog.sql`](supabase/migrations/20261127000002_inventory_catalog.sql): příprava pro zásoby a katalog výrobků. Aplikace ji zatím nevyužívá, ale je dobré ji spustit hned.
+
+Pokud máte nainstalované [Supabase CLI](https://supabase.com/docs/guides/cli), můžete místo toho použít `supabase link` a `supabase db push`.
+
+### 3. Přihlašování
+
+V **Authentication → Sign In / Providers → Email**:
+
+- **Enable Email provider**: zapnuto.
+- **Confirm email**: **vypnuto**. Registrace pak hned přihlásí a není potřeba e-mailový server.
+- Doporučená minimální délka hesla je 8 znaků. Aplikace ji vyžaduje i sama.
+
+> **Volitelně později: e-maily přes splnsito.cz**
+> Až budete chtít potvrzování e-mailu nebo obnovu hesla, nastavte v **Authentication → Emails → SMTP Settings** SMTP server vaší domény (například `noreply@splnsito.cz`), zapněte *Confirm email* a do **URL Configuration → Redirect URLs** přidejte `shopais://auth-callback`. Aplikace na to už je připravená: po registraci s potvrzením zobrazí „Poslali jsme vám potvrzovací e-mail“.
+
+### 4. Klíče pro aplikaci
+
+V **Project Settings → API Keys** zkopírujte:
+
+- **Project URL**, například `https://abcdefgh.supabase.co`.
+- **Publishable key** (`sb_publishable_…`), případně starší **anon public** klíč.
+
+> ⚠️ Klíč **secret / service_role** do aplikace **nikdy** nedávejte. Obchází všechna oprávnění. Aplikace ho nepotřebuje, protože vše hlídá RLS na serveru.
+
+---
+
+## Spuštění v Android Studiu
+
+1. Naklonujte repozitář:
+   ```bash
+   git clone https://github.com/tomtrenz/ShopAIs.git
+   ```
+2. V Android Studiu (2026.2 nebo novějším) zvolte **File → Open** a vyberte složku projektu. Počkejte na *Gradle Sync*.
+   - Pokud Studio nahlásí chybějící **Android SDK Platform 37.1**, nainstalujte ji podle nabídky, nebo přes **Tools → SDK Manager → SDK Platforms**.
+3. V kořeni projektu vytvořte soubor `local.properties`. Bývá tam už řádek `sdk.dir`, který doplnilo Studio. Přidejte do něj:
+   ```properties
+   SUPABASE_URL=https://abcdefgh.supabase.co
+   SUPABASE_PUBLISHABLE_KEY=sb_publishable_xxxxxxxx
+   ```
+   Soubor je v `.gitignore` a do Gitu se nedostane. Vzor najdete v `local.properties.example`.
+4. Vyberte zařízení a klikněte na ▶ **Run**:
+   - **Emulátor**: Device Manager → **Pixel 6a** (systémový obraz s Google Play, arm64).
+   - **Telefon** (například vivo): Nastavení → O telefonu → 7× klepnout na *Verze softwaru*. Pak v *Možnostech pro vývojáře* zapnout **Ladění USB**. Na vivo navíc zapnout **Instalace přes USB**, což může vyžadovat přihlášení k vivo účtu. Telefon připojte kabelem, nebo použijte *Bezdrátové ladění*.
+
+Z příkazové řádky jde sestavit APK takto:
+
+```bash
+./gradlew assembleDebug
+```
+
+APK vznikne v `app/build/outputs/apk/debug/app-debug.apk`.
+
+### Vyzkoušení na dvou telefonech
+
+1. Na telefonu A se zaregistrujte, založte tým „My“ a vytvořte seznam.
+2. Na telefonu A otevřete **Členové → Pozvat do týmu** a kód pošlete přes **Sdílet**.
+3. Na telefonu B se zaregistrujte jiným e-mailem a zvolte **Připojit se kódem**.
+4. Přidávejte a odškrtávejte položky na obou telefonech. Změny se objeví do vteřiny.
+5. **Test offline:** na telefonu B zapněte režim Letadlo a přidejte, upravte nebo smažte pár položek. Nahoře se ukáže „Offline · N změn čeká“. Mezitím měňte stejný seznam na telefonu A. Po vypnutí režimu Letadlo se vše sloučí podle pravidel v [docs/SYNC.md](docs/SYNC.md).
+
+---
+
+## Testy
+
+```bash
+./gradlew :app:testDebugUnitTest
+```
+
+Unit testy ověřují slučování offline změn, parser rychlého přidání a převody jednotek.
+
+```bash
+cd supabase/tests && npm install && npm test
+```
+
+Testy databáze a oprávnění (57 scénářů) spouští obě migrace na lokálním PostgreSQL (PGlite) s napodobeným Supabase Auth. Ověřují:
+
+- izolaci týmů (cizí ID v požadavku nic nezpřístupní),
+- role správce a člena,
+- pozvánky,
+- že nelze podvrhnout, kdo položku přidal nebo koupil,
+- slučování souběžných úprav po polích,
+- idempotentní odesílání (žádné duplicity),
+- konečnost mazání (smazané se nevrací),
+- přípravu zásob a katalogu.
+
+Spouští se na Node.js 18+ a nepotřebuje účet Supabase ani Docker.
+
+## Přejmenování
+
+Název je soustředěný na několik míst:
+
+- `app/src/main/res/values/strings.xml`: `app_name` (název pod ikonou),
+- `app/src/main/java/.../domain/Catalog.kt`: `AppInfo.NAME` a `INVITE_SCHEME`,
+- `AndroidManifest.xml`: `android:scheme="shopais"` (odkazy pozvánek),
+- `SupabaseProvider.kt`: `scheme` pro budoucí e-mailové odkazy,
+- `app/build.gradle.kts`: `applicationId` (mění identitu aplikace v obchodě; před prvním vydáním).
+
+Balíček v kódu (`cz.splnsito.shopais`) přejmenovávat nemusíte.
+
+## Co zatím chybí a plán
+
+- **Integrace mimo v1:** skenování čárových kódů, Open Food Facts (licence ODbL, nutné uvádět zdroj), ruční zadání výrobku s fotkou a odkaz na vyhledání EAN. Databáze je na ně připravená, aplikace na nich nezávisí. Kalorické Tabulky jen s oficiálním API nebo se souhlasem provozovatele.
+- **Odkazy pozvánek přes `https://splnsito.cz/...`** (Android App Links) vyžadují ověřený hosting souboru `/.well-known/assetlinks.json`. Zatím se používá kód a odkaz `shopais://join/KOD`.
+- Před vydáním do Google Play: vlastní podpisový klíč (release se zatím podepisuje ladicím klíčem) a zásady ochrany osobních údajů.
