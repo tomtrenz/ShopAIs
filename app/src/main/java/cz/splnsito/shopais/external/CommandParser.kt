@@ -18,11 +18,11 @@ object CommandParser {
         RegexOption.IGNORE_CASE,
     )
     private val genericTarget = Regex(
-        """\b(?:do|na)\s+(?:(?:nákupního\s+)?seznamu|nákupu|nákup|listu|košíku)\b""",
+        """(?<![\p{L}\p{N}])(?:do|na)\s+(?:(?:nákupního\s+)?seznamu|nákupu|nákup|listu|košíku)(?![\p{L}\p{N}])""",
         RegexOption.IGNORE_CASE,
     )
-    private val fillers = Regex("""(?U)\b(?:v\s+)?množství\b|\bv\s+počtu\b""", RegexOption.IGNORE_CASE)
-    private val separators = Regex("""(?U)\s*(?:[,;\n]|\s+a\s+|\s+a\s+taky\s+|\s+plus\s+)\s*""", RegexOption.IGNORE_CASE)
+    private val fillers = Regex("""(?<![\p{L}\p{N}])(?:v\s+)?množství(?![\p{L}\p{N}])|(?<![\p{L}\p{N}])v\s+počtu(?![\p{L}\p{N}])""", RegexOption.IGNORE_CASE)
+    private val separators = Regex("""\s*(?:[,;\n]|\s+a\s+|\s+a\s+taky\s+|\s+plus\s+)\s*""", RegexOption.IGNORE_CASE)
 
     fun parse(text: String, existingLists: List<String>): Command {
         var t = text.trim().replace(Regex("[ \\t]+"), " ")
@@ -37,9 +37,9 @@ object CommandParser {
             // Tolerance skloňování: u každého slova se odřízne koncová samohláska („grilovačka“ ~ „grilovačku“).
             val n = fold(name).split(Regex("\\s+")).joinToString("\\s+") { w ->
                 val stem = if (w.length > 3 && w.last() in "aeiouy") w.dropLast(1) else w
-                Regex.escape(stem) + "\\w{0,3}"
+                Regex.escape(stem) + "[\\p{L}\\p{N}]{0,3}"
             }
-            val re = Regex("""(?U)\b(?:do|na)\s+(?:(?:nakupniho\s+)?seznamu\s+)?$n\b""")
+            val re = Regex("""(?<![\p{L}\p{N}])(?:do|na)\s+(?:(?:nakupniho\s+)?seznamu\s+)?$n(?![\p{L}\p{N}])""")
             val m = re.find(tn) ?: continue
             listName = name
             t = (t.substring(0, m.range.first) + " " + t.substring(m.range.last + 1)).trim()

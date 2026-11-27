@@ -154,7 +154,7 @@ fun ProfileScreen(c: AppContainer, back: () -> Unit) {
                             mcpMsg = "Nový odkaz je zkopírovaný do schránky. Předchozí odkaz přestal platit."
                         } catch (e: Exception) { mcpMsg = e.toUserMessage() }
                     }
-                }) { Text("Vytvořit odkaz pro ChatGPT") }
+                }) { Text("Propojit s ChatGPT") }
                 Spacer(Modifier.width(8.dp))
                 androidx.compose.material3.TextButton({
                     scope.launch { mcpMsg = try { c.auth.revokeMcp(); mcpUrl = null; "Přístup AI asistentů byl zrušen." } catch (e: Exception) { e.toUserMessage() } }

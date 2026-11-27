@@ -86,7 +86,12 @@ class MainActivity : FragmentActivity() {
 
     private fun addExternal(text: String, list: String?) {
         lifecycleScope.launch {
-            val msg = container.externalAdd.add(text, list)
+            val msg = try {
+                container.externalAdd.add(text, list)
+            } catch (e: Throwable) {
+                android.util.Log.e("ShopAIs", "Přidání zvenku selhalo", e)
+                "Položky se nepodařilo přidat."
+            }
             Toast.makeText(this@MainActivity, msg, Toast.LENGTH_LONG).show()
         }
     }

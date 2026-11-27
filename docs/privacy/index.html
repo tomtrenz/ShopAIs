@@ -10,7 +10,7 @@
 <main>
 <header class="brand"><a href="../"><svg width="48" height="48" viewBox="26 26 56 56" aria-hidden="true"><path fill="#1E5B3A" d="M38,26 L70,26 A12,12 0 0 1 82,38 L82,70 A12,12 0 0 1 70,82 L38,82 A12,12 0 0 1 26,70 L26,38 A12,12 0 0 1 38,26 Z"/><path stroke="#FBF6EA" stroke-width="4.2" stroke-linecap="round" stroke-linejoin="round" fill="none" d="M34,40 L39,40 L45,60 L65,60"/><path stroke="#7ED47F" stroke-width="5.5" stroke-linecap="round" stroke-linejoin="round" fill="none" d="M46,47 L53,54 L72,35"/><circle cx="48" cy="68" r="3.4" fill="#FBF6EA"/><circle cx="62" cy="68" r="3.4" fill="#FBF6EA"/></svg><span class="word">Shop<b>AI</b>s</span></a></header>
 <h1>Zásady ochrany osobních údajů</h1>
-<p class="lead">Platné od 27. 11. 2026. Týkají se mobilní aplikace ShopAIs pro Android.</p>
+<p class="lead">Platné od 27. 11. 2026 (doplněno o kontrolu aktualizací, hlasové zadání a AI asistenty). Týkají se mobilní aplikace ShopAIs pro Android.</p>
 
 <h2>Kdo údaje zpracovává</h2>
 <p>Aplikaci ShopAIs provozuje <strong>Tomáš Trenz</strong> jako soukromý, nekomerční projekt (dále „provozovatel“). Kontaktovat ho můžete přes
@@ -26,6 +26,13 @@
 <tr><td>Technické záznamy serveru (např. IP adresa, čas požadavku)</td><td>Automaticky při komunikaci se serverem</td><td>Provoz a zabezpečení služby; poskytovatel serveru je uchovává jen krátce (řádově dny)</td></tr>
 </table>
 <p>Aplikace <strong>nepoužívá reklamu, analytické ani sledovací nástroje</strong> a údaje nikomu neprodává.</p>
+
+<h2>Volitelné funkce</h2>
+<ul>
+<li><strong>Kontrola aktualizací</strong> – aplikace se nejvýš dvakrát denně zeptá GitHubu, zda je k dispozici nová stabilní verze. GitHub přitom vidí IP adresu telefonu; žádné jiné údaje se neposílají.</li>
+<li><strong>Hlasové zadání</strong> – převod řeči na text zajišťuje rozpoznávací služba vašeho telefonu (obvykle Google). Aplikace dostane jen výsledný text.</li>
+<li><strong>AI asistenti (ChatGPT, Claude…)</strong> – pokud si v aplikaci vytvoříte osobní odkaz (MCP), asistent, kterému ho předáte, může číst seznamy vašich týmů (včetně jmen členů u položek) a přidávat či upravovat položky. Tato data pak zpracovává i poskytovatel asistenta (např. OpenAI) podle svých zásad. Odkaz je ekvivalent hesla: uchováváme z něj jen otisk (hash) a v aplikaci ho můžete kdykoli zrušit (Profil → Zrušit přístup).</li>
+</ul>
 
 <h2>Právní základ</h2>
 <p>Údaje zpracováváme, protože jsou nezbytné k poskytnutí služby, kterou používáte (čl. 6 odst. 1 písm. b) GDPR), a v nezbytném rozsahu z oprávněného zájmu na bezpečném provozu (čl. 6 odst. 1 písm. f) GDPR).</p>
@@ -59,7 +66,7 @@ Máte také právo podat stížnost u <a href="https://uoou.gov.cz">Úřadu pro 
 <h2 lang="en">Summary in English</h2>
 <p lang="en">ShopAIs is a private, non-commercial Android app for shared family shopping lists, operated by Tomáš Trenz (contact: <a href="https://github.com/tomtrenz/ShopAIs/issues">GitHub Issues</a>).
 We store your email, (hashed) password, display name and the content of your teams' shopping lists; with Google Sign-In we receive your name, email, profile picture URL and Google account ID from Google.
-Data is hosted by Supabase (Frankfurt, EU). No ads, analytics or tracking; data is never sold. Team members see your display name and shared lists.
+Data is hosted by Supabase (Frankfurt, EU). No ads, analytics or tracking; data is never sold. Optional features: the app checks GitHub for updates (GitHub sees your IP address); voice input is transcribed by your phone's speech service; if you create a personal MCP link, the AI assistant you give it to (e.g. ChatGPT) can read and edit your teams' lists. Team members see your display name and shared lists.
 You can delete your account in the app (<em>Profile → Delete account</em>). Fingerprint unlock is handled entirely by Android; the app never receives biometric data.</p>
 
 <footer><a href="../">ShopAIs</a> · <a href="https://github.com/tomtrenz/ShopAIs">Zdrojový kód</a></footer>

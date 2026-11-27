@@ -20,18 +20,18 @@ object QuickAddParser {
     private val unitCodes = Units.all.map { it.code } + spoken.keys
     private val num = """(\d+(?:[.,]\d+)?)"""
     private val unitRe = unitCodes.sortedByDescending { it.length }.joinToString("|") { Regex.escape(it) }
-    private val prefix = Regex("""(?U)^$num\s*($unitRe)?\.?\s+(.+)$""", RegexOption.IGNORE_CASE)
-    private val suffix = Regex("""(?U)^(.+?)\s+$num\s*($unitRe)?\.?$""", RegexOption.IGNORE_CASE)
+    private val prefix = Regex("""^$num\s*($unitRe)?\.?\s+(.+)$""", RegexOption.IGNORE_CASE)
+    private val suffix = Regex("""^(.+?)\s+$num\s*($unitRe)?\.?$""", RegexOption.IGNORE_CASE)
 
     fun parse(input: String): Parsed {
         val text = input.trim().replace(Regex("\\s+"), " ")
-            .replace(Regex("""(?U)\bpůl\b""", RegexOption.IGNORE_CASE), "0,5")
-            .replace(Regex("""(?U)\bjeden\b|\bjedno\b|\bjedna\b""", RegexOption.IGNORE_CASE), "1")
-            .replace(Regex("""(?U)\bdva\b|\bdvě\b""", RegexOption.IGNORE_CASE), "2")
-            .replace(Regex("""(?U)\btři\b""", RegexOption.IGNORE_CASE), "3")
-            .replace(Regex("""(?U)\bčtyři\b""", RegexOption.IGNORE_CASE), "4")
-            .replace(Regex("""(?U)\bpět\b""", RegexOption.IGNORE_CASE), "5")
-            .replace(Regex("""(?U)\bšest\b""", RegexOption.IGNORE_CASE), "6")
+            .replace(Regex("""(?<![\p{L}\p{N}])půl(?![\p{L}\p{N}])""", RegexOption.IGNORE_CASE), "0,5")
+            .replace(Regex("""(?<![\p{L}\p{N}])jeden(?![\p{L}\p{N}])|(?<![\p{L}\p{N}])jedno(?![\p{L}\p{N}])|(?<![\p{L}\p{N}])jedna(?![\p{L}\p{N}])""", RegexOption.IGNORE_CASE), "1")
+            .replace(Regex("""(?<![\p{L}\p{N}])dva(?![\p{L}\p{N}])|(?<![\p{L}\p{N}])dvě(?![\p{L}\p{N}])""", RegexOption.IGNORE_CASE), "2")
+            .replace(Regex("""(?<![\p{L}\p{N}])tři(?![\p{L}\p{N}])""", RegexOption.IGNORE_CASE), "3")
+            .replace(Regex("""(?<![\p{L}\p{N}])čtyři(?![\p{L}\p{N}])""", RegexOption.IGNORE_CASE), "4")
+            .replace(Regex("""(?<![\p{L}\p{N}])pět(?![\p{L}\p{N}])""", RegexOption.IGNORE_CASE), "5")
+            .replace(Regex("""(?<![\p{L}\p{N}])šest(?![\p{L}\p{N}])""", RegexOption.IGNORE_CASE), "6")
         prefix.matchEntire(text)?.let { m ->
             return Parsed(m.groupValues[3].trim(), m.groupValues[1].toQty(), normalizeUnit(m.groupValues[2]))
         }

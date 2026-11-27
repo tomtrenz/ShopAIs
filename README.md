@@ -20,6 +20,25 @@ Nativní Android aplikace pro společné rodinné nákupy. Seznamy se mezi člen
 
 Rychlé přidání rozumí zápisům „2 kg jablka“, „mléko 2 l“ nebo „3x rohlík“.
 
+## Přidávání zvenku a AI asistenti
+
+- **Hlasem:** podržte ikonu ShopAIs → *Přidat hlasem*, nebo ťukněte na mikrofon v seznamu. Rozumí větám typu „přidej do nákupu brambory dvě kila a mléko“ nebo „na grilovačku 6 klobás“.
+- **Sdílením:** v jakékoli aplikaci (ChatGPT, Gemini, poznámky…) zvolte *Sdílet → ShopAIs*. Každý řádek se přidá jako položka.
+- **Odkazem:** `shopais://add?text=brambory%202%20kg&list=Nákup`. Hodí se pro Tasker, Automate nebo NFC štítek.
+- **ChatGPT / Claude přes MCP:** v aplikaci *Profil → AI asistenti → Propojit s ChatGPT* zkopíruje osobní odkaz `https://<projekt>.supabase.co/functions/v1/shopais-mcp/sai_…`. Postup v ChatGPT (Plus a vyšší):
+  1. Na webu otevřete *Nastavení → Apps → Advanced settings* a zapněte **Developer mode**.
+  2. Zvolte *Create*, vložte odkaz a jako přihlášení *No authentication*.
+  3. Konektor pak funguje i v mobilní aplikaci ChatGPT.
+
+  Nástroje: výpis seznamů, obsah seznamu, přidání položek, odškrtnutí, odebrání a nový seznam. Odkaz je jako heslo a jde zrušit v aplikaci.
+  Gemini zatím aplikace třetích stran volat neumí. Google to chystá přes AppFunctions, které jsou v roce 2026 jen v privátním testu.
+
+## Aktualizace (stabilní kanál)
+
+Stálý odkaz na nejnovější stabilní APK: <https://github.com/tomtrenz/ShopAIs/releases/latest/download/ShopAIs.apk>
+
+Aplikace jednou za 12 h zkontroluje poslední release na GitHubu. Pokud najde novější verzi, nabídne stažení. Pre-release (beta) verze GitHub do kanálu „latest“ nezahrnuje.
+
 ## Technologie
 
 | Vrstva | Použito |
@@ -104,7 +123,13 @@ Otisk SHA-1 debug klíče zjistíte takto:
 keytool -list -v -keystore ~/.android/debug.keystore -alias androiddebugkey -storepass android | grep SHA1
 ```
 
-Nakonec spusťte migrace `20261127000003_google_profile_name.sql` (jméno profilu z Google účtu) a `20261127000004_delete_account.sql` (smazání účtu z aplikace).
+Nakonec spusťte migrace `20261127000003_google_profile_name.sql` (jméno profilu z Google účtu), `20261127000004_delete_account.sql` (smazání účtu z aplikace) a `20261127000005_mcp.sql` (AI asistenti).
+
+### 6. MCP server pro AI asistenty (volitelné)
+
+1. V Supabase otevřete **Edge Functions → Deploy a new function → Via Editor**.
+2. Vložte `supabase/functions/shopais-mcp/index.ts` a funkci pojmenujte `shopais-mcp`. Případně použijte CLI: `supabase functions deploy shopais-mcp --no-verify-jwt`.
+3. V *Settings* funkce vypněte **Verify JWT**. Funkce místo toho ověřuje osobní token a nemá žádný privilegovaný klíč, oprávnění hlídají databázové funkce `mcp_*`.
 
 ---
 
@@ -156,7 +181,7 @@ Unit testy ověřují slučování offline změn, parser rychlého přidání a 
 cd supabase/tests && npm install && npm test
 ```
 
-Testy databáze a oprávnění (58 scénářů) spouští obě migrace na lokálním PostgreSQL (PGlite) s napodobeným Supabase Auth. Ověřují:
+Testy databáze a oprávnění (81 scénářů) spouští všechny migrace na lokálním PostgreSQL (PGlite) s napodobeným Supabase Auth. Ověřují:
 
 - izolaci týmů (cizí ID v požadavku nic nezpřístupní),
 - role správce a člena,
